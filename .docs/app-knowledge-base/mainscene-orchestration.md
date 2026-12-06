@@ -234,8 +234,8 @@ timer, and periodic session sync continue.
   status }`, republished from `updateProgress` and
   `syncPlaybackControlsPlayingState`
 - `minimizeRequested` - emitted on Back while active and not finished
-- `stopPlayback()`, `togglePlayPause()`, and `showFull()` through
-  `callFunc`
+- `stopPlayback()`, `togglePlayPause()`, `showFull()`, and
+  `buildFinalSyncRequest()` through `callFunc`
 
 `MainScene` handles `minimizeRequested` by hiding `Player`, showing
 `authenticatedContent` and the `MiniPlayer` bar, and restoring focus to the
@@ -259,6 +259,14 @@ new `startPlayback` request on `playbackApiTask`) before starting the new one.
 Logout and session expiry stop playback via `playbackStopForAuthChange()`.
 `playbackHandlePlayerCloseRequested()` does not re-show app content when the
 session token has been cleared.
+
+### Final sync on exit
+
+When the app exits (Home pressed, or Exit confirmed), `main.bs` calls
+`Player.buildFinalSyncRequest()` and sends a synchronous `/close` request with
+the last position and time listened. Task threads are torn down with the app,
+so this runs on the main thread with a 3 second timeout. This is best effort;
+Roku limits how long a channel can run after Home is pressed.
 
 ## Overlay Flow
 

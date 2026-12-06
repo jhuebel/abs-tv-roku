@@ -2178,3 +2178,25 @@ sub publishMiniState()
         status: status
     }
 end sub
+
+'-------------------------------------------------------------------------------
+' buildFinalSyncRequest
+'-------------------------------------------------------------------------------
+' Used by main.bs when the app is exiting (Home pressed or exit confirmed) so a
+' last progress update + session close can be sent synchronously.
+function buildFinalSyncRequest() as dynamic
+
+    if m.top.active <> true then return invalid
+    if m.isClosing = true then return invalid
+    if hasPlaybackSessionRequestContext() <> true then return invalid
+
+    accumulatePlaybackListeningTime()
+    return {
+        server: m.playbackContext.server
+        token: m.playbackContext.token
+        sessionId: m.playbackContext.sessionId
+        currentTime: getPlaybackCurrentTimeSeconds()
+        timeListened: getPlaybackTimeListenedSeconds()
+        duration: getPlaybackDurationSeconds()
+    }
+end function
