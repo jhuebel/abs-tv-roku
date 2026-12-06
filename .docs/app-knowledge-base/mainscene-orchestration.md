@@ -220,6 +220,46 @@ After Player closes, `MainScene` also reloads Home personalized shelves and runs
 merged into `m.mediaProgress` and pushed back down to HomePage, Library, and
 Series.
 
+## Mini Player Flow
+
+Pressing Back in `Player` while a session is active minimizes it instead of
+stopping playback. `Player` keeps running (hidden) so its `Video` node, progress
+timer, and periodic session sync continue.
+
+`Player` exposes:
+
+- `active` - true from a successful `startPlayback` response until the session
+  is closed
+- `miniState` - `{ title, coverUrl, positionSeconds, durationSeconds, isPlaying,
+  status }`, republished from `updateProgress` and
+  `syncPlaybackControlsPlayingState`
+- `minimizeRequested` - emitted on Back while active and not finished
+- `stopPlayback()`, `togglePlayPause()`, and `showFull()` through
+  `callFunc`
+
+`MainScene` handles `minimizeRequested` by hiding `Player`, showing
+`authenticatedContent` and the `MiniPlayer` bar, and restoring focus to the
+surface the user came from. It forwards `miniState` to `MiniPlayer.state`.
+`MiniPlayer` is display-only and never takes focus.
+
+While the bar is visible, `MainScene.onKeyEvent` handles keys that bubble up
+from the focused page:
+
+- `replay` (Instant Replay) expands back to the full `Player`
+- `play` toggles play/pause
+
+To stop playback, expand the `Player` with Instant Replay and select the
+**Stop** button in its controls.
+
+Selecting the item that is already playing expands `Player` instead of
+starting a new request. Selecting a different item makes `Player` close the
+previous session through a separate `closeApiTask` (so it cannot overwrite the
+new `startPlayback` request on `playbackApiTask`) before starting the new one.
+
+Logout and session expiry stop playback via `playbackStopForAuthChange()`.
+`playbackHandlePlayerCloseRequested()` does not re-show app content when the
+session token has been cleared.
+
 ## Overlay Flow
 
 `Header` emits `overlayRequested`. `MainScene` forwards the request to
